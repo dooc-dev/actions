@@ -1,6 +1,6 @@
 # dooc actions
 
-Official GitHub Actions for [dooc](https://github.com/dooc-dev/dooc).
+Official GitHub Actions for [dooc](https://github.com/dooc-dev/dooc). Each folder is one action.
 
 ## diff
 
