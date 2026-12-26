@@ -40,3 +40,5 @@ No checkout step is needed. The action compares the pull request's head with the
 - The review contains both versions of each changed file, including deleted text.
 - Pull requests from forks and Dependabot get a read-only token. The result is then in the job summary instead of a comment.
 - Linux and macOS runners are supported.
+
+Report problems in the [dooc repository](https://github.com/dooc-dev/dooc/issues).
