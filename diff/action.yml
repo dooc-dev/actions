@@ -1,0 +1,70 @@
+name: dooc diff
+description: Comment on a pull request with its document changes and a rendered review
+author: dooc-dev
+branding:
+  icon: file-text
+  color: orange
+
+inputs:
+  project:
+    description: Manifest path from the repository root
+    default: dooc.yaml
+  view:
+    description: "Documents in the review: only (changed) or all"
+    default: only
+  version:
+    description: dooc version, such as 0.0.69
+    default: latest
+  comment:
+    description: Set to false to write only the job summary and the review
+    default: "true"
+  retention-days:
+    description: Days to keep the review. 0 uses the repository setting
+    default: "0"
+  token:
+    description: Token that reads the repository and writes the comment
+    default: ${{ github.token }}
+
+outputs:
+  changed:
+    description: Whether documents changed, true or false
+    value: ${{ steps.diff.outputs.changed }}
+  review-url:
+    description: URL of the HTML review, empty without a comparison
+    value: ${{ steps.review.outputs.artifact-url }}
+
+runs:
+  using: composite
+  steps:
+    - id: diff
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/diff.sh"
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        PROJECT: ${{ inputs.project }}
+        VIEW: ${{ inputs.view }}
+        VERSION: ${{ inputs.version }}
+        BASE: ${{ github.event.pull_request.base.sha }}
+        HEAD: ${{ github.event.pull_request.head.sha }}
+    - id: review
+      if: steps.diff.outputs.review != ''
+      uses: actions/upload-artifact@v7
+      with:
+        path: ${{ steps.diff.outputs.review }}
+        archive: false
+        # A rerun uploads the same name again.
+        overwrite: true
+        if-no-files-found: error
+        retention-days: ${{ inputs.retention-days }}
+    - uses: actions/github-script@v9
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        PROJECT: ${{ inputs.project }}
+        COMMENT: ${{ inputs.comment }}
+        STATE: ${{ steps.diff.outputs.state }}
+        REPORT: ${{ steps.diff.outputs.report }}
+        MERGE_BASE: ${{ steps.diff.outputs.merge-base }}
+        REVIEW_URL: ${{ steps.review.outputs.artifact-url }}
+      with:
+        github-token: ${{ inputs.token }}
+        script: await require(`${process.env.ACTION_PATH}/comment.cjs`).run({ github, context, core })
